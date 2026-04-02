@@ -1,0 +1,1158 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>BZY Brain — Agent Context System</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@300;400;500;600&display=swap" rel="stylesheet">
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+
+        :root {
+            --bg: #0a0a0a;
+            --surface: #141414;
+            --surface-hover: #1a1a1a;
+            --border: rgba(255,255,255,0.06);
+            --border-active: rgba(255,255,255,0.12);
+            --text: #e8e8e8;
+            --text-mid: #888;
+            --text-dim: #555;
+            --accent: #3EB5A6;
+            --accent-dim: rgba(62, 181, 166, 0.12);
+            --accent-glow: rgba(62, 181, 166, 0.04);
+            --mono: 'JetBrains Mono', monospace;
+            --radius: 8px;
+        }
+
+        html { scroll-behavior: smooth; }
+
+        body {
+            font-family: var(--mono);
+            background: var(--bg);
+            color: var(--text);
+            -webkit-font-smoothing: antialiased;
+            line-height: 1.6;
+        }
+
+        /* ── Header ── */
+        header {
+            position: sticky;
+            top: 0;
+            z-index: 100;
+            background: rgba(10,10,10,0.85);
+            backdrop-filter: blur(20px);
+            -webkit-backdrop-filter: blur(20px);
+            border-bottom: 1px solid var(--border);
+        }
+
+        .header-inner {
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 16px 32px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+        }
+
+        .logo {
+            font-size: 14px;
+            font-weight: 500;
+            letter-spacing: 0.08em;
+            text-transform: uppercase;
+            color: var(--text);
+        }
+
+        .logo span { color: var(--accent); }
+
+        nav { display: flex; gap: 4px; }
+
+        nav a {
+            font-size: 11px;
+            font-weight: 400;
+            color: var(--text-mid);
+            text-decoration: none;
+            padding: 6px 12px;
+            border-radius: 6px;
+            transition: all 0.15s;
+            letter-spacing: 0.02em;
+        }
+
+        nav a:hover {
+            color: var(--text);
+            background: rgba(255,255,255,0.04);
+        }
+
+        /* ── Main ── */
+        main {
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 0 32px;
+        }
+
+        /* ── Hero ── */
+        .hero {
+            padding: 80px 0 64px;
+            border-bottom: 1px solid var(--border);
+        }
+
+        .hero h1 {
+            font-size: 32px;
+            font-weight: 300;
+            margin-bottom: 16px;
+            letter-spacing: -0.01em;
+        }
+
+        .hero h1 span { color: var(--accent); }
+
+        .hero p {
+            font-size: 13px;
+            color: var(--text-mid);
+            max-width: 640px;
+            line-height: 1.7;
+        }
+
+        /* ── Architecture diagram ── */
+        .architecture {
+            padding: 64px 0;
+            border-bottom: 1px solid var(--border);
+        }
+
+        .arch-diagram {
+            display: flex;
+            flex-direction: column;
+            gap: 2px;
+            margin-top: 32px;
+        }
+
+        .arch-layer {
+            display: grid;
+            grid-template-columns: 160px 1fr;
+            gap: 16px;
+            align-items: center;
+            padding: 20px 24px;
+            background: var(--surface);
+            border: 1px solid var(--border);
+            border-radius: var(--radius);
+            transition: all 0.2s;
+        }
+
+        .arch-layer:hover {
+            border-color: var(--border-active);
+            background: var(--surface-hover);
+        }
+
+        .arch-label {
+            font-size: 10px;
+            font-weight: 500;
+            text-transform: uppercase;
+            letter-spacing: 0.1em;
+            color: var(--accent);
+        }
+
+        .arch-desc {
+            font-size: 12px;
+            color: var(--text-mid);
+        }
+
+        .arch-desc code {
+            color: var(--text);
+            background: rgba(255,255,255,0.04);
+            padding: 2px 6px;
+            border-radius: 4px;
+            font-size: 11px;
+        }
+
+        .arch-arrow {
+            display: flex;
+            justify-content: center;
+            padding: 4px 0;
+            color: var(--text-dim);
+            font-size: 11px;
+        }
+
+        /* ── Section ── */
+        .section {
+            padding: 64px 0;
+            border-bottom: 1px solid var(--border);
+        }
+
+        .section-header {
+            display: flex;
+            align-items: baseline;
+            gap: 12px;
+            margin-bottom: 32px;
+        }
+
+        .section-header h2 {
+            font-size: 18px;
+            font-weight: 400;
+        }
+
+        .section-header .badge {
+            font-size: 10px;
+            font-weight: 500;
+            text-transform: uppercase;
+            letter-spacing: 0.08em;
+            color: var(--accent);
+            background: var(--accent-dim);
+            padding: 4px 10px;
+            border-radius: 100px;
+        }
+
+        /* ── File cards ── */
+        .file-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(340px, 1fr));
+            gap: 12px;
+        }
+
+        .file-card {
+            background: var(--surface);
+            border: 1px solid var(--border);
+            border-radius: var(--radius);
+            overflow: hidden;
+            transition: all 0.2s;
+        }
+
+        .file-card:hover {
+            border-color: var(--border-active);
+        }
+
+        .file-card.expanded .file-content { display: block; }
+        .file-card.expanded .expand-icon { transform: rotate(180deg); }
+
+        .file-header {
+            padding: 16px 20px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            cursor: pointer;
+            user-select: none;
+        }
+
+        .file-header:hover { background: var(--surface-hover); }
+
+        .file-info { display: flex; flex-direction: column; gap: 4px; }
+
+        .file-name {
+            font-size: 13px;
+            font-weight: 500;
+            color: var(--text);
+        }
+
+        .file-path {
+            font-size: 10px;
+            color: var(--text-dim);
+            letter-spacing: 0.01em;
+        }
+
+        .file-role {
+            font-size: 11px;
+            color: var(--text-mid);
+            margin-top: 2px;
+        }
+
+        .expand-icon {
+            font-size: 11px;
+            color: var(--text-dim);
+            transition: transform 0.2s;
+            flex-shrink: 0;
+            margin-left: 12px;
+        }
+
+        .file-content {
+            display: none;
+            border-top: 1px solid var(--border);
+            max-height: 600px;
+            overflow-y: auto;
+        }
+
+        .file-content pre {
+            padding: 20px;
+            font-size: 11px;
+            line-height: 1.65;
+            color: var(--text-mid);
+            white-space: pre-wrap;
+            word-wrap: break-word;
+        }
+
+        .file-content pre .comment { color: var(--text-dim); }
+        .file-content pre .heading { color: var(--text); font-weight: 500; }
+        .file-content pre .accent { color: var(--accent); }
+
+        /* ── Flow diagram ── */
+        .flow {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            margin-top: 32px;
+            flex-wrap: wrap;
+        }
+
+        .flow-step {
+            font-size: 11px;
+            padding: 10px 16px;
+            background: var(--surface);
+            border: 1px solid var(--border);
+            border-radius: var(--radius);
+            color: var(--text-mid);
+        }
+
+        .flow-step.active {
+            border-color: var(--accent);
+            color: var(--accent);
+            background: var(--accent-glow);
+        }
+
+        .flow-arrow {
+            color: var(--text-dim);
+            font-size: 11px;
+        }
+
+        /* ── Quick ref table ── */
+        .ref-table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 24px;
+        }
+
+        .ref-table th {
+            text-align: left;
+            font-size: 10px;
+            font-weight: 500;
+            text-transform: uppercase;
+            letter-spacing: 0.08em;
+            color: var(--text-dim);
+            padding: 12px 16px;
+            border-bottom: 1px solid var(--border);
+        }
+
+        .ref-table td {
+            font-size: 12px;
+            padding: 14px 16px;
+            border-bottom: 1px solid var(--border);
+            color: var(--text-mid);
+        }
+
+        .ref-table td:first-child {
+            color: var(--text);
+            font-weight: 400;
+        }
+
+        .ref-table tr:hover td { background: rgba(255,255,255,0.01); }
+
+        /* ── Rules ── */
+        .rules-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
+            gap: 12px;
+            margin-top: 24px;
+        }
+
+        .rule {
+            padding: 20px;
+            background: var(--surface);
+            border: 1px solid var(--border);
+            border-radius: var(--radius);
+        }
+
+        .rule-num {
+            font-size: 10px;
+            font-weight: 500;
+            color: var(--accent);
+            text-transform: uppercase;
+            letter-spacing: 0.1em;
+            margin-bottom: 8px;
+        }
+
+        .rule-text {
+            font-size: 12px;
+            color: var(--text-mid);
+            line-height: 1.6;
+        }
+
+        /* ── Status indicators ── */
+        .status {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            font-size: 11px;
+        }
+
+        .status-dot {
+            width: 6px;
+            height: 6px;
+            border-radius: 50%;
+            background: var(--accent);
+        }
+
+        .status-dot.warn { background: #D97706; }
+        .status-dot.off { background: var(--text-dim); }
+
+        /* ── Projects list ── */
+        .project-list {
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+            margin-top: 24px;
+        }
+
+        .project-item {
+            display: grid;
+            grid-template-columns: 180px 1fr auto;
+            gap: 16px;
+            align-items: center;
+            padding: 16px 20px;
+            background: var(--surface);
+            border: 1px solid var(--border);
+            border-radius: var(--radius);
+        }
+
+        .project-name {
+            font-size: 13px;
+            font-weight: 500;
+        }
+
+        .project-path {
+            font-size: 11px;
+            color: var(--text-dim);
+        }
+
+        .project-status {
+            display: flex;
+            gap: 12px;
+        }
+
+        /* ── Footer ── */
+        footer {
+            padding: 48px 32px;
+            text-align: center;
+            color: var(--text-dim);
+            font-size: 11px;
+        }
+
+        /* ── Scrollbar ── */
+        ::-webkit-scrollbar { width: 6px; }
+        ::-webkit-scrollbar-track { background: transparent; }
+        ::-webkit-scrollbar-thumb { background: var(--border-active); border-radius: 3px; }
+
+        /* ── Responsive ── */
+        @media (max-width: 768px) {
+            .header-inner { padding: 14px 20px; }
+            main { padding: 0 20px; }
+            .hero { padding: 48px 0 40px; }
+            .hero h1 { font-size: 24px; }
+            .file-grid { grid-template-columns: 1fr; }
+            .arch-layer { grid-template-columns: 1fr; gap: 6px; }
+            .project-item { grid-template-columns: 1fr; gap: 8px; }
+            nav { display: none; }
+        }
+    </style>
+</head>
+<body>
+
+<header>
+    <div class="header-inner">
+        <div class="logo">BZY<span>.</span>Brain</div>
+        <nav>
+            <a href="#architecture">Architecture</a>
+            <a href="#global">Global</a>
+            <a href="#commands">Commands</a>
+            <a href="#projects">Projects</a>
+            <a href="#design-system">DESIGN.md</a>
+            <a href="#memory">Memory</a>
+            <a href="#quick-ref">Quick Ref</a>
+            <a href="#rules">Rules</a>
+        </nav>
+    </div>
+</header>
+
+<main>
+
+    <!-- ── Hero ── -->
+    <section class="hero">
+        <h1>Agent Context<span>.</span> Organized<span>.</span></h1>
+        <p>Your master reference for the three-layer context stack that powers every Claude Code conversation. Every file, every role, every rule — all in one place.</p>
+    </section>
+
+    <!-- ── Architecture ── -->
+    <section class="section" id="architecture">
+        <div class="section-header">
+            <h2>Architecture</h2>
+            <span class="badge">Three-Layer Stack</span>
+        </div>
+
+        <div class="arch-diagram">
+            <div class="arch-layer">
+                <span class="arch-label">Layer 1 — Global</span>
+                <span class="arch-desc"><code>~/.claude/CLAUDE.md</code> — Who you are, how you work, universal rules. Loaded in every conversation, every directory.</span>
+            </div>
+            <div class="arch-arrow">&#8595;</div>
+            <div class="arch-layer">
+                <span class="arch-label">Layer 2 — Project</span>
+                <span class="arch-desc"><code>~/project/CLAUDE.md</code> — How to build in this repo. Tech stack, structure, deployment. Loaded when you're in the project directory.</span>
+            </div>
+            <div class="arch-arrow">&#8595;</div>
+            <div class="arch-layer">
+                <span class="arch-label">Layer 3 — Design</span>
+                <span class="arch-desc"><code>~/project/DESIGN.md</code> — Visual language for design work. Colors, typography, components, spacing. Agent reads before any visual output.</span>
+            </div>
+        </div>
+
+        <div class="flow" style="margin-top: 48px;">
+            <div class="flow-step active">Open Claude Code</div>
+            <span class="flow-arrow">&#8594;</span>
+            <div class="flow-step">Global CLAUDE.md loads</div>
+            <span class="flow-arrow">&#8594;</span>
+            <div class="flow-step">Project CLAUDE.md loads</div>
+            <span class="flow-arrow">&#8594;</span>
+            <div class="flow-step">"Design something" &#8594; reads DESIGN.md</div>
+            <span class="flow-arrow">&#8594;</span>
+            <div class="flow-step">Agent knows everything</div>
+        </div>
+    </section>
+
+    <!-- ── Global Files ── -->
+    <section class="section" id="global">
+        <div class="section-header">
+            <h2>Global Files</h2>
+            <span class="badge">Always Loaded</span>
+        </div>
+
+        <div class="file-grid">
+
+            <!-- CLAUDE.md -->
+            <div class="file-card" style="grid-column: 1 / -1;">
+                <div class="file-header" onclick="this.parentElement.classList.toggle('expanded')">
+                    <div class="file-info">
+                        <span class="file-name">CLAUDE.md</span>
+                        <span class="file-path">~/.claude/CLAUDE.md</span>
+                        <span class="file-role">Your identity. Loaded in every conversation regardless of directory.</span>
+                    </div>
+                    <span class="expand-icon">&#9660;</span>
+                </div>
+                <div class="file-content">
+                    <pre><span class="heading"># Global Claude Code Rules — Jeff (BZY Design)</span>
+
+<span class="heading">## Who I Am</span>
+
+Solo designer running BZY Design. Claude Code is my primary design
+tool — I create HTML-based deliverables (one-pagers, websites,
+landing pages, apps, decks, logos) directly in the terminal. Not
+deeply technical with CLI — give me things that just work. JetBrains
+Mono is my signature font. Aesthetic: ultra-minimal, restrained,
+professional.
+
+<span class="heading">## Communication</span>
+
+- Concise, no fluff
+- Always use full absolute filepaths — never shortened or relative
+- Always give complete, copy-pasteable commands — include
+  <span class="accent">cd /path/to/dir && command</span> every time
+- High-level explanation of what changed at each step
+
+<span class="heading">## Code Philosophy</span>
+
+- Simplicity above all — every change should impact as little code
+  as possible
+- Think through the problem first, read relevant files
+- Check in with me before major changes
+- Never speculate about code you haven't read
+
+<span class="heading">## Design Philosophy</span>
+
+- Apple-level quality. Every frame should survive a design review
+  at Apple.
+- One hero moment per frame. Don't compete for attention.
+- Restraint over spectacle. No glows, gradients, or effects that
+  feel "techy."
+- Vertical + horizontal balance. Nothing top-heavy or shoved into
+  a corner.
+- Breathing room. Generous margins (120-160px on 1920px canvases).
+- Graduate type sizes — don't jump from 40px to 120px.
+- No orphan words. Adjust max-width, rewrite, or use &lt;br&gt;.
+- Every pixel considered. No dead zones, no accidental gaps.
+- Always create new design versions — never overwrite.
+
+<span class="heading">## Design Review — MANDATORY</span>
+
+Before presenting ANY design version, run a minimum 3-pass internal
+design review as an Apple lead designer.
+
+<span class="accent">Pass 0</span> — Screenshot (headless Chrome, ground truth)
+<span class="accent">Pass 1</span> — Structure & Layout (containers, fill, distribution)
+<span class="accent">Pass 2</span> — Spacing & Alignment (gaps, typography, contrast)
+<span class="accent">Pass 3</span> — Visual Fidelity (colors, radius, weights, clipping)
+
+Only present after you would sign off on it yourself.
+
+<span class="heading">## Style Copy Loop</span>
+
+Pull exact specs from Figma using get_design_context first.
+Build → Compare → List differences → Fix → Repeat (up to 5 rounds).
+
+<span class="heading">## Reference Image Verification</span>
+
+Implement → Screenshot → Compare side-by-side → Fix before showing.
+"Like this" means exactly like that.
+
+<span class="heading">## Deployment & Infrastructure</span>
+
+- Wildcard domain: <span class="accent">*.bzy.design</span>
+- Static sites: GitHub (jsbzy) → Vercel
+- DNS is pre-configured, just set the subdomain
+
+<span class="heading">## Design Files Convention</span>
+
+When a project has a DESIGN.md, read it before any visual work.
+DESIGN.md = visual language. CLAUDE.md = build instructions.
+
+<span class="heading">## Available Skills</span>
+
+- <span class="accent">svg-precision</span> — deterministic SVG generation
+- <span class="accent">svg-icon-generator</span> — auto-activating for SVG work
+- <span class="accent">remotion-best-practices</span> — Remotion video rules</pre>
+                </div>
+            </div>
+
+            <!-- settings.json -->
+            <div class="file-card">
+                <div class="file-header" onclick="this.parentElement.classList.toggle('expanded')">
+                    <div class="file-info">
+                        <span class="file-name">settings.json</span>
+                        <span class="file-path">~/.claude/settings.json</span>
+                        <span class="file-role">Tool connections — MCP servers, plugins, permissions.</span>
+                    </div>
+                    <span class="expand-icon">&#9660;</span>
+                </div>
+                <div class="file-content">
+                    <pre><span class="heading">MCP Servers:</span>
+  <span class="accent">obsidian</span>  — Personal notes at ~/notes
+  <span class="accent">driftgrid</span> — Custom server via ~/drift/mcp/server.ts
+  <span class="accent">pencil</span>    — Encrypted .pen file editor
+
+<span class="heading">Plugins:</span>
+  <span class="accent">figma</span>           — Figma MCP (read/write canvas)
+  <span class="accent">frontend-design</span> — Frontend design generation
+
+<span class="heading">Settings:</span>
+  effortLevel: high
+  Pencil MCP: auto-allowed</pre>
+                </div>
+            </div>
+
+            <!-- MEMORY.md -->
+            <div class="file-card">
+                <div class="file-header" onclick="this.parentElement.classList.toggle('expanded')">
+                    <div class="file-info">
+                        <span class="file-name">MEMORY.md</span>
+                        <span class="file-path">~/.claude/projects/-Users-jeffbzy/memory/MEMORY.md</span>
+                        <span class="file-role">Project index. One-line pointers to context files.</span>
+                    </div>
+                    <span class="expand-icon">&#9660;</span>
+                </div>
+                <div class="file-content">
+                    <pre><span class="heading"># Project Memory</span>
+
+<span class="heading">## Projects — Context Locations</span>
+- <span class="accent">RecovryAI:</span> ~/dev/clients/recovryai/CLAUDE.md + DESIGN.md
+- <span class="accent">DriftGrid:</span> ~/driftgrid/CLAUDE.md
+- <span class="accent">Health In Harmony:</span> repo jsbzy/health-in-harmony
+  Domains: hih-toc-cards.bzy.design (v4 primary)
+
+<span class="heading">## WanderPins</span> (mobile — no CLAUDE.md yet)
+- Android onboarding broken
+- Confirm platform before OTA
+- Stash before OTA push
+- Never push with .env.local
+- Always mention target platform
+- Manifesto reference in Obsidian
+
+<span class="heading">## System</span>
+- Global rules: ~/.claude/CLAUDE.md
+- Maintenance log: ~/.claude/maintenance-log.md
+- New project checklist: plan noble-beaming-adleman.md</pre>
+                </div>
+            </div>
+
+        </div>
+    </section>
+
+    <!-- ── Commands ── -->
+    <section class="section" id="commands">
+        <div class="section-header">
+            <h2>Slash Commands</h2>
+            <span class="badge">Workflows</span>
+        </div>
+
+        <div class="file-grid">
+
+            <!-- /new-project -->
+            <div class="file-card">
+                <div class="file-header" onclick="this.parentElement.classList.toggle('expanded')">
+                    <div class="file-info">
+                        <span class="file-name">/new-project</span>
+                        <span class="file-path">~/.claude/commands/new-project.md</span>
+                        <span class="file-role">Guided setup for new client or personal projects.</span>
+                    </div>
+                    <span class="expand-icon">&#9660;</span>
+                </div>
+                <div class="file-content">
+                    <pre><span class="heading">Step 1</span> — Where does this project live?
+         Client (~/dev/clients/) or Personal (~/dev/projects/)
+
+<span class="heading">Step 2</span> — What is this project?
+         One-paragraph description
+
+<span class="heading">Step 3</span> — DriftGrid?
+         <span class="accent">Default: yes.</span> Scaffolds manifest, concept-1/v1,
+         canvas type. Standalone dir still created for
+         non-design assets.
+
+<span class="heading">Step 4</span> — Tech stack
+         Static HTML / Next.js / Remotion / React Native / Other
+
+<span class="heading">Step 5</span> — Design details
+         Mood, brand color, fonts, light/dark, references,
+         canvas type (if DriftGrid)
+
+<span class="heading">Step 6</span> — Deployment
+         Vercel (*.bzy.design) / Expo/EAS / TBD / Other
+
+<span class="heading">Step 7</span> — Review and create
+         Creates: CLAUDE.md + DESIGN.md + DriftGrid scaffold
+         Updates: MEMORY.md index</pre>
+                </div>
+            </div>
+
+            <!-- /resume-project -->
+            <div class="file-card">
+                <div class="file-header" onclick="this.parentElement.classList.toggle('expanded')">
+                    <div class="file-info">
+                        <span class="file-name">/resume-project</span>
+                        <span class="file-path">~/.claude/commands/resume-project.md</span>
+                        <span class="file-role">Get back up to speed on any existing project.</span>
+                    </div>
+                    <span class="expand-icon">&#9660;</span>
+                </div>
+                <div class="file-content">
+                    <pre><span class="heading">Step 1</span> — Which project?
+         Lists all indexed projects, or name/path one
+
+<span class="heading">Step 2</span> — Context health check
+         Scans for CLAUDE.md, DESIGN.md, DriftGrid state,
+         git history, project structure.
+
+         Shows status card:
+         <span class="accent">CLAUDE.md:</span>  &#10003; / &#10007;
+         <span class="accent">DESIGN.md:</span>  &#10003; / &#10007;
+         <span class="accent">DriftGrid:</span>  &#10003; (concepts, versions, last activity) / &#10007;
+         <span class="accent">Skills:</span>     list or "none"
+         <span class="accent">Last activity:</span> from git log
+
+<span class="heading">Step 3</span> — Fill gaps
+         Missing CLAUDE.md? → Drafts from codebase scan
+         Missing DESIGN.md? → Extracts from existing CSS/HTML
+         Not in DriftGrid? → Offers to scaffold
+         All set? → Brief summary of current state
+
+<span class="heading">Step 4</span> — What do you want to work on?
+         If DriftGrid: suggests latest version, client
+         feedback review, or new iteration</pre>
+                </div>
+            </div>
+
+        </div>
+    </section>
+
+    <!-- ── Projects ── -->
+    <section class="section" id="projects">
+        <div class="section-header">
+            <h2>Active Projects</h2>
+            <span class="badge">Index</span>
+        </div>
+
+        <div class="project-list">
+            <div class="project-item">
+                <span class="project-name">RecovryAI</span>
+                <span class="project-path">~/dev/clients/recovryai/</span>
+                <div class="project-status">
+                    <span class="status"><span class="status-dot"></span> CLAUDE.md</span>
+                    <span class="status"><span class="status-dot"></span> DESIGN.md</span>
+                </div>
+            </div>
+            <div class="project-item">
+                <span class="project-name">DriftGrid</span>
+                <span class="project-path">~/driftgrid/</span>
+                <div class="project-status">
+                    <span class="status"><span class="status-dot"></span> CLAUDE.md</span>
+                    <span class="status"><span class="status-dot off"></span> DESIGN.md</span>
+                </div>
+            </div>
+            <div class="project-item">
+                <span class="project-name">Health In Harmony</span>
+                <span class="project-path">jsbzy/health-in-harmony</span>
+                <div class="project-status">
+                    <span class="status"><span class="status-dot off"></span> CLAUDE.md</span>
+                    <span class="status"><span class="status-dot off"></span> DESIGN.md</span>
+                </div>
+            </div>
+            <div class="project-item">
+                <span class="project-name">WanderPins</span>
+                <span class="project-path">~/dev/projects/wanderpins/</span>
+                <div class="project-status">
+                    <span class="status"><span class="status-dot off"></span> CLAUDE.md</span>
+                    <span class="status"><span class="status-dot off"></span> DESIGN.md</span>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- ── DESIGN.md Example ── -->
+    <section class="section" id="design-system">
+        <div class="section-header">
+            <h2>DESIGN.md — The 9-Section Format</h2>
+            <span class="badge">Example: RecovryAI</span>
+        </div>
+
+        <div class="file-card" style="margin-top: 8px;">
+            <div class="file-header" onclick="this.parentElement.classList.toggle('expanded')">
+                <div class="file-info">
+                    <span class="file-name">RecovryAI DESIGN.md</span>
+                    <span class="file-path">~/dev/clients/recovryai/DESIGN.md</span>
+                    <span class="file-role">Full brand system — the model for all project DESIGN.md files.</span>
+                </div>
+                <span class="expand-icon">&#9660;</span>
+            </div>
+            <div class="file-content">
+                <pre><span class="heading">## 1. Visual Theme & Atmosphere</span>
+FDA Breakthrough Device. Clinical precision meets compassionate care.
+Light-first. Restraint over spectacle. Cognitive Gentleness — post-
+surgery patients on pain meds need minimal decisions, large touch
+targets, one question at a time.
+
+<span class="heading">## 2. Color Palette & Roles</span>
+  Teal (primary accent)    <span class="accent">#3EB5A6</span>  highlights, accents, the dot
+  Teal (dark variant)      #33B6B0  icon/mark fills
+  Background               #F5F7FA  page backgrounds
+  Surface (cards)           #FFFFFF  with rgba(0,0,0,0.08) border
+
+  Text: #1a1a1a / #444 / #777 / #999
+
+  Semantic: Amber #D97706 / Green #059669 / Red #DC2626
+
+  Rule: Teal is the ONLY accent. No other colors.
+
+<span class="heading">## 3. Typography Rules</span>
+  Draft: IBM Plex Mono (headings) + IBM Plex Sans (UI)
+  Status: Open for exploration on new projects
+  Rules: Graduate sizes, no orphans, teal highlights on key words
+
+<span class="heading">## 4. Component Stylings</span>
+  Wordmark: lowercase recovry.ai, teal dot before "ai"
+  Logo system: 13 variants in brand/logos/
+  The Sparkle: 4-point diamond in #33B6B0 (brand signature)
+  Cards: white bg + rgba(0,0,0,0.08) border
+
+<span class="heading">## 5. Layout Principles</span>
+  Space = clinical confidence. 120-160px margins.
+  One hero moment per frame. Light mode default.
+
+<span class="heading">## 6. Depth & Elevation</span>
+  Subtle borders, no heavy drop shadows.
+  Grid texture at 96px intervals.
+  FadeUp animations with staggered delays.
+
+<span class="heading">## 7. Do's and Don'ts</span>
+  DO:   Teal for highlights only. Light mode. Real SVG logos.
+  DON'T: Teal as background fill. Other accents. "Recovery" with e.
+        Dark mode as primary. Overclaim FDA status.
+
+<span class="heading">## 8. Responsive Behavior</span>
+  Patient-facing: mobile-first, large touch targets, single-column
+  Marketing: responsive, stack on mobile
+
+<span class="heading">## 9. Agent Prompt Guide</span>
+  Brand: RecovryAI (one word, capital R, capital AI)
+  Voice: Clinical precision. "Physician-prescribed."
+  Assets: ~/dev/clients/recovryai/brand/</pre>
+            </div>
+        </div>
+
+        <!-- Template -->
+        <div class="file-card" style="margin-top: 12px;">
+            <div class="file-header" onclick="this.parentElement.classList.toggle('expanded')">
+                <div class="file-info">
+                    <span class="file-name">DESIGN.md Template</span>
+                    <span class="file-path">Use this when creating a new project's DESIGN.md</span>
+                    <span class="file-role">The 9-section skeleton. Fill what you know, leave the rest.</span>
+                </div>
+                <span class="expand-icon">&#9660;</span>
+            </div>
+            <div class="file-content">
+                <pre><span class="heading"># {Project Name} — Design System</span>
+
+<span class="heading">## 1. Visual Theme & Atmosphere</span>
+<span class="comment">{Mood, density, philosophy — what should this feel like?}</span>
+
+<span class="heading">## 2. Color Palette & Roles</span>
+<span class="comment">{Semantic roles, hex values, light/dark mode rules}</span>
+| Role | Hex | Usage |
+|------|-----|-------|
+
+<span class="heading">## 3. Typography Rules</span>
+<span class="comment">{Font families, size hierarchy, weight rules}</span>
+
+<span class="heading">## 4. Component Stylings</span>
+<span class="comment">{Buttons, cards, inputs, navigation — with states}</span>
+
+<span class="heading">## 5. Layout Principles</span>
+<span class="comment">{Spacing scale, grid systems, whitespace philosophy}</span>
+
+<span class="heading">## 6. Depth & Elevation</span>
+<span class="comment">{Shadow systems, surface hierarchy, layering}</span>
+
+<span class="heading">## 7. Do's and Don'ts</span>
+<span class="comment">{Design guardrails — always do / never do}</span>
+
+<span class="heading">## 8. Responsive Behavior</span>
+<span class="comment">{Breakpoints, touch targets, collapse strategies}</span>
+
+<span class="heading">## 9. Agent Prompt Guide</span>
+<span class="comment">{Quick reference: brand name, key colors, voice, asset paths}</span></pre>
+            </div>
+        </div>
+    </section>
+
+    <!-- ── Memory ── -->
+    <section class="section" id="memory">
+        <div class="section-header">
+            <h2>Memory System</h2>
+            <span class="badge">Cross-Project</span>
+        </div>
+
+        <p style="font-size: 12px; color: var(--text-mid); margin-bottom: 24px; max-width: 640px;">
+            Memory holds only what doesn't belong to any single project: external references, temporary rules for projects without their own CLAUDE.md, and the project index. Everything else lives in project files.
+        </p>
+
+        <table class="ref-table">
+            <thead>
+                <tr>
+                    <th>File</th>
+                    <th>Purpose</th>
+                    <th>Status</th>
+                </tr>
+            </thead>
+            <tbody>
+                <tr>
+                    <td>MEMORY.md</td>
+                    <td>Project index — pointers to CLAUDE.md/DESIGN.md locations</td>
+                    <td><span class="status"><span class="status-dot"></span> Active</span></td>
+                </tr>
+                <tr>
+                    <td>feedback_android_onboarding.md</td>
+                    <td>WanderPins — tooltip library broken on Android</td>
+                    <td><span class="status"><span class="status-dot warn"></span> Temp</span></td>
+                </tr>
+                <tr>
+                    <td>feedback_confirm_platform.md</td>
+                    <td>WanderPins — always ask iOS or Android before OTA</td>
+                    <td><span class="status"><span class="status-dot warn"></span> Temp</span></td>
+                </tr>
+                <tr>
+                    <td>feedback_stash_before_ota.md</td>
+                    <td>WanderPins — eas update bundles working tree</td>
+                    <td><span class="status"><span class="status-dot warn"></span> Temp</span></td>
+                </tr>
+                <tr>
+                    <td>feedback_env_local_ota.md</td>
+                    <td>WanderPins — .env.local breaks production OTA</td>
+                    <td><span class="status"><span class="status-dot warn"></span> Temp</span></td>
+                </tr>
+                <tr>
+                    <td>feedback_mention_platform.md</td>
+                    <td>WanderPins — state iOS or Android when building</td>
+                    <td><span class="status"><span class="status-dot warn"></span> Temp</span></td>
+                </tr>
+                <tr>
+                    <td>reference_wanderpins_manifesto.md</td>
+                    <td>WanderPins — Obsidian manifesto + Kepano tweets</td>
+                    <td><span class="status"><span class="status-dot warn"></span> Temp</span></td>
+                </tr>
+            </tbody>
+        </table>
+
+        <p style="font-size: 11px; color: var(--text-dim); margin-top: 16px;">
+            <span style="color: var(--accent);">Temp</span> files migrate to WanderPins CLAUDE.md once that project gets set up.
+            Previously 23 files — cleaned to 7 on April 1, 2026.
+        </p>
+    </section>
+
+    <!-- ── Quick Reference ── -->
+    <section class="section" id="quick-ref">
+        <div class="section-header">
+            <h2>Quick Reference</h2>
+            <span class="badge">Cheat Sheet</span>
+        </div>
+
+        <table class="ref-table">
+            <thead>
+                <tr>
+                    <th>I want to...</th>
+                    <th>Do this</th>
+                </tr>
+            </thead>
+            <tbody>
+                <tr>
+                    <td>Start a new project</td>
+                    <td>Type <code style="color:var(--accent);">/new-project</code> in Claude Code</td>
+                </tr>
+                <tr>
+                    <td>Resume a cold project</td>
+                    <td>Type <code style="color:var(--accent);">/resume-project</code> in Claude Code</td>
+                </tr>
+                <tr>
+                    <td>Update a brand/design system</td>
+                    <td>Edit the project's DESIGN.md directly</td>
+                </tr>
+                <tr>
+                    <td>Add a universal preference</td>
+                    <td>Edit <code style="color:var(--accent);">~/.claude/CLAUDE.md</code></td>
+                </tr>
+                <tr>
+                    <td>Add project-specific rules</td>
+                    <td>Edit the project's CLAUDE.md</td>
+                </tr>
+                <tr>
+                    <td>Remember something cross-project</td>
+                    <td>Memory files — only for external refs or temp rules</td>
+                </tr>
+                <tr>
+                    <td>Check system health</td>
+                    <td>Read <code style="color:var(--accent);">~/.claude/maintenance-log.md</code></td>
+                </tr>
+                <tr>
+                    <td>Add a new skill</td>
+                    <td>Global: <code style="color:var(--accent);">~/.claude/skills/{name}/SKILL.md</code><br>
+                        Project: <code style="color:var(--accent);">~/project/.claude/skills/{name}/SKILL.md</code></td>
+                </tr>
+                <tr>
+                    <td>Agent doesn't know something</td>
+                    <td>That info is in the wrong place — move it to CLAUDE.md or DESIGN.md</td>
+                </tr>
+                <tr>
+                    <td>System feels messy</td>
+                    <td>Memory &gt; 10 files? Migrate to project files.<br>MEMORY.md &gt; 30 lines? Consolidate.</td>
+                </tr>
+            </tbody>
+        </table>
+    </section>
+
+    <!-- ── Rules ── -->
+    <section class="section" id="rules">
+        <div class="section-header">
+            <h2>The Rules</h2>
+            <span class="badge">5 Principles</span>
+        </div>
+
+        <div class="rules-grid">
+            <div class="rule">
+                <div class="rule-num">Rule 1</div>
+                <div class="rule-text">Brand and design info goes in <strong>DESIGN.md</strong>, not memory. If you're writing colors, fonts, or components — it's a DESIGN.md.</div>
+            </div>
+            <div class="rule">
+                <div class="rule-num">Rule 2</div>
+                <div class="rule-text">Build instructions go in <strong>CLAUDE.md</strong>, not memory. If you're writing "how to run/deploy/build" — it's a CLAUDE.md.</div>
+            </div>
+            <div class="rule">
+                <div class="rule-num">Rule 3</div>
+                <div class="rule-text"><strong>Memory is for cross-project observations</strong> that don't belong to any single project: external references, temporary rules, user profile.</div>
+            </div>
+            <div class="rule">
+                <div class="rule-num">Rule 4</div>
+                <div class="rule-text"><strong>One source of truth per fact.</strong> If something exists in DESIGN.md, it shouldn't also exist in memory or a different CLAUDE.md.</div>
+            </div>
+            <div class="rule">
+                <div class="rule-num">Rule 5</div>
+                <div class="rule-text"><strong>MEMORY.md is an index, not a document.</strong> One line per project pointing to where context lives.</div>
+            </div>
+        </div>
+    </section>
+
+    <!-- ── Skills ── -->
+    <section class="section" id="skills">
+        <div class="section-header">
+            <h2>Skills & Tools</h2>
+            <span class="badge">Available</span>
+        </div>
+
+        <table class="ref-table">
+            <thead>
+                <tr>
+                    <th>Skill</th>
+                    <th>Location</th>
+                    <th>Scope</th>
+                </tr>
+            </thead>
+            <tbody>
+                <tr>
+                    <td>svg-precision</td>
+                    <td>~/.claude/skills/svg-precision/</td>
+                    <td>Global</td>
+                </tr>
+                <tr>
+                    <td>svg-icon-generator</td>
+                    <td>~/.claude/skills/svg-icon-generator/</td>
+                    <td>Global</td>
+                </tr>
+                <tr>
+                    <td>remotion-best-practices</td>
+                    <td>~/.claude/skills/remotion-best-practices/</td>
+                    <td>Global</td>
+                </tr>
+                <tr>
+                    <td>drift</td>
+                    <td>~/driftgrid/.claude/skills/drift/</td>
+                    <td>DriftGrid</td>
+                </tr>
+            </tbody>
+        </table>
+
+        <table class="ref-table" style="margin-top: 32px;">
+            <thead>
+                <tr>
+                    <th>MCP Server</th>
+                    <th>Purpose</th>
+                </tr>
+            </thead>
+            <tbody>
+                <tr>
+                    <td>Figma</td>
+                    <td>Read/write Figma canvas, design context, screenshots, variables</td>
+                </tr>
+                <tr>
+                    <td>DriftGrid</td>
+                    <td>Custom server for design iteration platform</td>
+                </tr>
+                <tr>
+                    <td>Obsidian</td>
+                    <td>Personal notes at ~/notes</td>
+                </tr>
+                <tr>
+                    <td>Pencil</td>
+                    <td>Encrypted .pen file editor</td>
+                </tr>
+            </tbody>
+        </table>
+    </section>
+
+</main>
+
+<footer>
+    BZY Brain — Agent Context System &mdash; Built April 1, 2026 &mdash; Jeff / BZY Design
+</footer>
+
+</body>
+</html>
